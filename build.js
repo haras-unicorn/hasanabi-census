@@ -1,15 +1,16 @@
 import fs from 'fs'
 import path from 'path'
 import * as esbuild from 'esbuild'
-import {sassPlugin} from 'esbuild-sass-plugin'
+import { sassPlugin } from 'esbuild-sass-plugin'
 import postcss from 'postcss'
 import autoprefixer from 'autoprefixer'
 import postcssModules from 'postcss-modules'
-import {solidPlugin} from 'esbuild-plugin-solid'
-const packageJson = (await import('./package.json', {with: { type: 'json' }})).default
+import { solidPlugin } from 'esbuild-plugin-solid'
+const packageJson = (await import('./package.json', { with: { type: 'json' } })).default
 
+/** @type {esbuild.BuildOptions} */
 const config = {
-  entryPoints: ['src/index.tsx'],
+  entryPoints: ['src/index.tsx', 'src/index.html'],
   bundle: true,
   jsx: 'automatic',
   define: {
@@ -26,23 +27,24 @@ const config = {
     '.mp3': 'file',
     '.txt': 'file',
     '.csv': 'file',
+    '.html': 'copy'
   },
   outdir: 'docs',
-  minify: process.env.NODE_ENV !== 'watch',
-  treeShaking: process.env.NODE_ENV !== 'watch',
-  sourcemap: process.env.NODE_ENV === 'watch' ? 'inline' : false,
+  minify: process.env.NODE_ENV !== 'watch' && process.env.NODE_ENV !== 'serve',
+  treeShaking: process.env.NODE_ENV !== 'watch' && process.env.NODE_ENV !== 'serve',
+  sourcemap: process.env.NODE_ENV === 'watch' && process.env.NODE_ENV !== 'serve' ? 'inline' : false,
   plugins: [
     solidPlugin(),
     sassPlugin({
       filter: /\.module\.scss$/,
       async transform(source, _, from) {
         let cssModule;
-        const {css} = (await postcss(autoprefixer, postcssModules({
+        const { css } = (await postcss(autoprefixer, postcssModules({
           getJSON: (_, json) => cssModule = JSON.stringify(json, null, 2)
-        })).process(source, {from}))
+        })).process(source, { from }))
         return {
           contents: css,
-          pluginData: {exports: cssModule},
+          pluginData: { exports: cssModule },
           loader: 'js'
         }
       },
@@ -50,38 +52,20 @@ const config = {
     sassPlugin({
       filter: /\.scss$/,
       async transform(source, _, from) {
-        return (await postcss(autoprefixer).process(source, {from})).css
+        return (await postcss(autoprefixer).process(source, { from })).css
       },
     }),
-    {
-      name: 'html-file',
-      setup(build) {
-        build.onEnd((result) => {
-          const css = fs.readFileSync(path.join(build.initialOptions.outdir, 'index.css'), 'utf8')
-          let html = `\
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The HasanAbi Census</title>
-    <script src="index.js" defer></script>
-    <style>${css}</style>
-</head>
-<body>
-    <div id="app">
-    </div>
-</body>
-</html>
-`
-          fs.writeFileSync(path.join(build.initialOptions.outdir, 'index.html'), html, 'utf8')
-        })
-      },
-    },
   ],
 }
 
-if (process.env.NODE_ENV === 'watch')
+if (process.env.NODE_ENV === 'watch') {
   await (await esbuild.context(config)).watch({})
-else
+}
+else if (process.env.NODE_ENV === 'serve') {
+  let port = 8000;
+  console.log(`Serving cunt on port: ${port}`)
+  await (await esbuild.context(config)).serve({ port })
+}
+else {
   await esbuild.build(config)
+}
