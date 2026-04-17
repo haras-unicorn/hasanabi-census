@@ -1,5 +1,5 @@
-import {ChartOptions, Plugin} from 'chart.js'
-import {originalDatasets} from './utils'
+import { ChartOptions, Plugin } from 'chart.js'
+import { originalDatasets } from './utils'
 
 const font = {
   family: 'Fraunces',
@@ -10,7 +10,7 @@ export const common = (id: string): ChartOptions => ({
   responsive: true,
   // maintainAspectRatio: false,
   plugins: {
-    legend: {labels: {font}},
+    legend: { labels: { font } },
     tooltip: {
       yAlign: 'center',
       callbacks: {
@@ -52,7 +52,7 @@ export const stackedBarChart = (id: string): ChartOptions => ({
   scales: {
     x: {
       stacked: true,
-      ticks: {font}
+      ticks: { font }
     },
     y: {
       stacked: true,
@@ -62,6 +62,12 @@ export const stackedBarChart = (id: string): ChartOptions => ({
       }
     }
   },
+})
+
+export const horizontalBarChart = (id: string): ChartOptions => ({
+  ...common(id),
+  ...stackedBarChart(id),
+  indexAxis: 'y',
 })
 
 const legendSpacingPlugin: Plugin = {
